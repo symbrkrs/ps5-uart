@@ -163,6 +163,15 @@ Note: If you only want access to EMC, you can use connectors near bt/wifi module
 ![emc_header_dupe_near_wifi](notes/emc_header_dupe_near_wifi.jpg)  
 (markings relate to "emc header" pinout, above)
 
+### Devkit note (EDM-010)
+Devkits do not have the 24 pin header like retails (the retail header is used for jigkick / pico wiring above).
+The 25 pin header that is present on the devkit is useless as well.
+Use the devkit test pads below instead (locations shown relative to the markings above):
+
+![EMC devkit test points](notes/emc_devkit.png)
+![Titania devkit test points](notes/titania_devkit.png)
+
+
 ## host pc setup
 If `ENABLE_DEBUG_STDIO` cmake option is set, cdc interface 0 will be taken by pico sdk stdout/stdin. It's standard 115200 baud 8n1. Can be used for debugging pcio fw.
 
