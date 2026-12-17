@@ -69,6 +69,6 @@ target_link_libraries(uart PRIVATE pico_stdlib)
 pico_enable_stdio_usb(uart ENABLED)
 endif()
 
-pico_add_extra_outputs(uart)
+# pico_add_extra_outputs disabled for local ELF-only build
 
-install(FILES ${CMAKE_BINARY_DIR}/uart.uf2 TYPE BIN)
+
