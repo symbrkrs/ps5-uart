@@ -154,6 +154,8 @@ pico        emc header
 5           24
 11          12
 12          11
+14          13
+15          14
 ```
 `emc reset#` is used to detect liveness and reset emc in case of crash.
 
