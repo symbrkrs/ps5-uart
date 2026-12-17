@@ -171,6 +171,9 @@ Use the devkit vias below instead (locations shown relative to the markings abov
 ![EMC devkit vias](notes/emc_devkit.png)
 ![Titania devkit vias](notes/titania_devkit.png)
 
+#### CP box
+The CP box board needs to be plugged in for the APU to power on. Without the CP box the EMC power sequence fails at the BTFW DL setup (`sc cmd resp err[80000062]`) and ends in `system:FATAL ERROR` (`state` 0007). With the CP box attached (`cpid` -> CPID 00000001 / CPSTATE 00000001) the EMC stays in `system:Standby` and power-on runs through to `SOC ON`.
+
 
 ## host pc setup
 If `ENABLE_DEBUG_STDIO` cmake option is set, cdc interface 0 will be taken by pico sdk stdout/stdin. It's standard 115200 baud 8n1. Can be used for debugging pcio fw.
