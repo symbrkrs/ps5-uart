@@ -146,16 +146,16 @@ cpus 1-3 handle:
 
 ## pico wiring
 ```
-pico        emc header
-1           6
-2           7
-3           4
-4           5
-5           24
-11          12
-12          11
-14          13
-15          14
+pico  gpio    emc header
+1     gp0     6
+2     gp1     7
+3     gnd     4
+4     gp2     5
+5     gp3     24
+11    gp8     12
+12    gp9     11
+14    gp10    13
+15    gp11    14
 ```
 `emc reset#` is used to detect liveness and reset emc in case of crash.
 
