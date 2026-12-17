@@ -166,10 +166,10 @@ Note: If you only want access to EMC, you can use connectors near bt/wifi module
 ### Devkit note (SANO-010)
 Devkits do not have the 24 pin header like retails (the retail header is used for jigkick / pico wiring above).
 The 25 pin header that is present on the devkit is useless as well.
-Use the devkit test pads below instead (locations shown relative to the markings above):
+Use the devkit vias below instead (locations shown relative to the markings above):
 
-![EMC devkit test points](notes/emc_devkit.png)
-![Titania devkit test points](notes/titania_devkit.png)
+![EMC devkit vias](notes/emc_devkit.png)
+![Titania devkit vias](notes/titania_devkit.png)
 
 
 ## host pc setup
