@@ -109,6 +109,14 @@ static std::map<std::string, FwConstants> fw_constants_map{
        0xf2, 0x90, 0x21, 0xc0, 0xf2, 0x18, 0x01, 0x08, 0x60, 0x01, 0x20,
        0x41, 0xf2, 0x30, 0x71, 0xc0, 0xf2, 0x19, 0x01, 0x08, 0x60, 0x47,
        0xf6, 0xbd, 0x11, 0xc0, 0xf2, 0x12, 0x01, 0x88, 0x47, 0x00, 0xbd}}},
+    // devkit 2.50 EMC fw (PUP emc_salina_c): layout matches 1.0002 addresses
+    // ucmd_cmds_0 0x15A330, iface+0x78 0x17A6EC, auth 0x122830|1, hcmd flag 0x17D240
+    {"E1E 0001 001E 0000 244D",
+     {0x17de38,
+      {0x00, 0xb5, 0x4a, 0xf2, 0x30, 0x30, 0xc0, 0xf2, 0x15, 0x00, 0x4a,
+       0xf2, 0xec, 0x61, 0xc0, 0xf2, 0x17, 0x01, 0x08, 0x60, 0x01, 0x20,
+       0x4d, 0xf2, 0x40, 0x21, 0xc0, 0xf2, 0x17, 0x01, 0x08, 0x60, 0x42,
+       0xf6, 0x31, 0x01, 0xc0, 0xf2, 0x12, 0x01, 0x88, 0x47, 0x00, 0xbd}}},
 };
 
 struct ScopedIrqDisable {
@@ -637,6 +645,11 @@ struct UcmdClientEmc {
     // but length is kept the same so timing is uniform.
 
     // advance cursor to end of buffer
+    // devkit fw E1E 0001 001E 0000 244D: after "Too long" the parser leaves
+    // len at 0x77. 0x08 (backspace) drops len to 0x76; two non-printable 0x0c
+    // bytes then walk the cursor to buffer+0x78 without bumping len, so the
+    // value bytes land at 0x78..0x7b and the printable 0x38 only raises len
+    // to 0x77 (no immediate Too-long exit).
     output2.push_back(0xc);
     // the data to write off the end
     for (auto& b : value) {
@@ -660,6 +673,18 @@ struct UcmdClientEmc {
     busy_wait_ms(chip_consts_.post_process_ms);
     // emc will also spew kRxInputTooLong errors, so need to discard all that
     // before continuing.
+    {
+      const auto avail = uart_rx_.read_available();
+      if (avail) {
+        std::vector<u8> tmp(avail);
+        const auto n = uart_rx_.read_buf(tmp.data(), avail);
+        tmp.resize(n);
+        dbg_junk_.append(reinterpret_cast<const char*>(tmp.data()), tmp.size());
+        if (dbg_junk_.size() > 3000) {
+          dbg_junk_.erase(0, dbg_junk_.size() - 3000);
+        }
+      }
+    }
     uart_rx_.clear();
   }
 
@@ -762,8 +787,10 @@ struct UcmdClientEmc {
     // Just assume WDT won't work and force a reset ASAP
     reset_.reset();
 
+    // DEBUG: surface the actual failing result from exploit_trigger() instead
+    // of collapsing every failure to kExploitFailedEmcReset.
     // host should wait for success msg (~4.5seconds)
-    return Result::new_ng(StatusCode::kExploitFailedEmcReset);
+    return result;
   }
 
   struct ChipConsts {
@@ -889,6 +916,7 @@ struct UcmdClientEmc {
     kSetChipConsts,
     kPassthroughUcmd,
     kPassthroughRom,
+    kDumpJunk,
   };
 
   CommandType parse_command_type(std::string_view cmd) {
@@ -904,6 +932,8 @@ struct UcmdClientEmc {
       return CommandType::kSetFwConsts;
     } else if (cmd.starts_with("picochipconst")) {
       return CommandType::kSetChipConsts;
+    } else if (cmd.starts_with("picojunk")) {
+      return CommandType::kDumpJunk;
     } else if (in_rom_) {
       return CommandType::kPassthroughRom;
     } else {
@@ -950,6 +980,10 @@ struct UcmdClientEmc {
       case CommandType::kSetChipConsts:
         result = set_chip_consts(cmd);
         break;
+      case CommandType::kDumpJunk:
+        result = Result::new_ok(0, dbg_junk_);
+        dbg_junk_.clear();
+        break;
       default:
         result = Result::new_ng(StatusCode::kUcmdUnknownCmd);
         break;
@@ -966,6 +1000,7 @@ struct UcmdClientEmc {
   static constexpr const char hax_cmd_name_[] = "A";
   EmcResetGpio reset_;
   ActiveLowGpio rom_gpio_;
+  std::string dbg_junk_;
   bool in_rom_{};
 };
 Buffer1k UcmdClientEmc::uart_rx_;
@@ -1248,7 +1283,7 @@ void tud_cdc_rx_cb(u8 itf) {
 }
 
 int main() {
-  set_sys_clock_khz(280'000, true);
+  set_sys_clock_khz(125'000, true);
 
   if (!tusb_init()) {
     return 1;

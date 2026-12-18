@@ -146,14 +146,16 @@ cpus 1-3 handle:
 
 ## pico wiring
 ```
-pico        emc header
-1           6
-2           7
-3           4
-4           5
-5           24
-11          12
-12          11
+pico  gpio    emc header
+1     gp0     6
+2     gp1     7
+3     gnd     4
+4     gp2     5
+5     gp3     24
+11    gp8     12
+12    gp9     11
+14    gp10    13
+15    gp11    14
 ```
 `emc reset#` is used to detect liveness and reset emc in case of crash.
 
@@ -162,6 +164,19 @@ The button on the pico will reset it to flash mode.
 Note: If you only want access to EMC, you can use connectors near bt/wifi module:  
 ![emc_header_dupe_near_wifi](notes/emc_header_dupe_near_wifi.jpg)  
 (markings relate to "emc header" pinout, above)
+
+### Devkit note (SANO-010)
+Devkits do not have the 24 pin header like retails (the retail header is used for jigkick / pico wiring above).
+The 25 pin header that is present on the devkit is useless as well.
+The duplicate pads near the wifi/bt module (shown in the photo above) do not exist on the devkit either.
+Use the devkit vias below instead (locations shown relative to the markings above):
+
+![EMC devkit vias](notes/emc_devkit.png)
+![Titania devkit vias](notes/titania_devkit.png)
+
+#### CP box
+The CP box board needs to be plugged in for the APU to power on. Without the CP box the EMC power sequence fails at the BTFW DL setup (`sc cmd resp err[80000062]`) and ends in `system:FATAL ERROR` (`state` 0007). With the CP box attached (`cpid` -> CPID 00000001 / CPSTATE 00000001) the EMC stays in `system:Standby` and power-on runs through to `SOC ON`.
+
 
 ## host pc setup
 If `ENABLE_DEBUG_STDIO` cmake option is set, cdc interface 0 will be taken by pico sdk stdout/stdin. It's standard 115200 baud 8n1. Can be used for debugging pcio fw.
